@@ -9,6 +9,7 @@ dist/
 *.tsbuildinfo
 *.pem
 .terraform/
+.idea/
 *.tfstate
 *.tfstate.*
 *.tfplan
