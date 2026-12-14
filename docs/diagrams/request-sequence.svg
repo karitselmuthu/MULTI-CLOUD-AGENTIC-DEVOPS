@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="request-sequence-title request-sequence-desc" id="request-sequence-root">
+        <title id="request-sequence-title">End-to-end governed delivery sequence</title>
+        <desc id="request-sequence-desc">Sequence diagram tracing a request from Requester through Control Plane API, Temporal Worker, OPA/Approver verification, and Delivery Simulation with an alt branch for valid versus rejected approval.</desc>
+        <defs>
+      <style>#request-sequence-root { --color-paper:#f5f5f5; --color-ink:#2d3142; --color-muted:#4f5d75; --color-accent:#bf4520; --font-sans:'Geist',system-ui,sans-serif; --font-serif:'Instrument Serif','Noto Serif',serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+      #request-sequence-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #request-sequence-root .diagram-container { width:100%; overflow-x:auto; }
+      @media print {
+#request-sequence-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="request-sequence-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="request-sequence-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="request-sequence-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <marker id="request-sequence-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- Lifelines at x = 104, 300, 496, 692, 864 -->
+        <line x1="104" y1="104" x2="104" y2="516" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.22"/>
+        <line x1="300" y1="104" x2="300" y2="516" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.22"/>
+        <line x1="496" y1="104" x2="496" y2="516" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.22"/>
+        <line x1="692" y1="104" x2="692" y2="516" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.22"/>
+        <line x1="864" y1="104" x2="864" y2="516" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.22"/>
+
+        <!-- Combined Fragment: ALT for approval decision -->
+        <rect x="80" y="264" width="808" height="236" rx="4" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.02" stroke-opacity="0.22"/>
+        <rect x="80" y="264" width="40" height="16" rx="2" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.22"/>
+        <text x="100" y="276" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">ALT</text>
+        <text x="132" y="280" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.04em">[signed approval matches plan_digest]</text>
+        <line x1="88" y1="436" x2="880" y2="436" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" stroke-opacity="0.20"/>
+        <text x="132" y="452" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.04em">[else: invalid token or 24h timeout]</text>
+
+        <!-- Activation bars -->
+        <rect x="296" y="132" width="8" height="48" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.06"/>
+        <rect x="492" y="196" width="8" height="48" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.06"/>
+        <rect x="296" y="304" width="8" height="40" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.06"/>
+        <rect x="688" y="328" width="8" height="40" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.06"/>
+        <rect x="860" y="368" width="8" height="44" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.06"/>
+
+        <!-- Message arrows (top -> down) -->
+        <!-- M1: Requester -> API -->
+        <line x1="104" y1="136" x2="296" y2="136" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#request-sequence-arrow-link)"/>
+        <!-- M2: API -> Requester (202) -->
+        <line x1="296" y1="176" x2="104" y2="176" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#request-sequence-arrow)"/>
+        <!-- M3: API -> Worker (async dispatch) -->
+        <line x1="304" y1="200" x2="492" y2="200" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#request-sequence-arrow-open)"/>
+        <!-- M4: Worker self-plan -->
+        <path d="M 500,212 H 532 V 236 H 500" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#request-sequence-arrow)"/>
+        <!-- M5: Requester -> API (POST /approve) -->
+        <line x1="104" y1="308" x2="296" y2="308" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#request-sequence-arrow-link)"/>
+        <!-- M6: API -> OPA/Approver (signal + verify) -->
+        <line x1="304" y1="332" x2="688" y2="332" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#request-sequence-arrow)"/>
+        <!-- M7: OPA -> Delivery Sim (mock.execute) -->
+        <line x1="696" y1="372" x2="860" y2="372" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#request-sequence-arrow)"/>
+        <!-- M8: Delivery Sim -> Requester (headline success) -->
+        <line x1="860" y1="408" x2="104" y2="408" stroke="#bf4520" stroke-width="1.4" marker-end="url(#request-sequence-arrow-accent)"/>
+        <!-- M9: Else branch API -> Requester (403 / expired) -->
+        <line x1="296" y1="480" x2="104" y2="480" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#request-sequence-arrow)"/>
+
+        <!-- Message label masks (6-10px above stroke) -->
+        <g font-family="'Geist Mono', ui-monospace, monospace" font-size="8" text-anchor="middle" letter-spacing="0.06em">
+          <rect x="148" y="116" width="104" height="12" rx="2" fill="#f5f5f5"/><text x="200" y="125" fill="#2e5aa8">POST /REQUESTS</text>
+          <rect x="156" y="156" width="88" height="12" rx="2" fill="#f5f5f5"/><text x="200" y="165" fill="#4f5d75">202 RECEIVED</text>
+          <rect x="352" y="180" width="92" height="12" rx="2" fill="#f5f5f5"/><text x="398" y="189" fill="#4f5d75">POLL QUEUED</text>
+          <rect x="540" y="218" width="96" height="12" rx="2" fill="#f5f5f5"/><text x="588" y="227" fill="#4f5d75">LANGGRAPH</text>
+          <rect x="148" y="288" width="104" height="12" rx="2" fill="#f5f5f5"/><text x="200" y="297" fill="#2e5aa8">POST /APPROVE</text>
+          <rect x="404" y="312" width="112" height="12" rx="2" fill="#f5f5f5"/><text x="460" y="321" fill="#4f5d75">OPA GATE CHECK</text>
+          <rect x="728" y="352" width="100" height="12" rx="2" fill="#f5f5f5"/><text x="778" y="361" fill="#4f5d75">DELIVER PLAN</text>
+          <rect x="392" y="388" width="128" height="12" rx="2" fill="#f5f5f5"/><text x="456" y="397" fill="#bf4520">DELIVERY REPORT</text>
+          <rect x="148" y="460" width="104" height="12" rx="2" fill="#f5f5f5"/><text x="200" y="469" fill="#4f5d75">403 / EXPIRED</text>
+        </g>
+
+        <!-- Actor boxes (top) -->
+        <rect x="36" y="40" width="136" height="64" rx="6" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
+        <text x="104" y="68" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Requester</text>
+        <text x="104" y="84" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">UI / CLI / Approver</text>
+
+        <rect x="232" y="40" width="136" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="300" y="68" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Control API</text>
+        <text x="300" y="84" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">FastAPI · DB</text>
+
+        <rect x="428" y="40" width="136" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="496" y="68" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Temporal Worker</text>
+        <text x="496" y="84" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">RequestWorkflow</text>
+
+        <rect x="624" y="40" width="136" height="64" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="692" y="68" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">OPA Gate</text>
+        <text x="692" y="84" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">HMAC · Policy</text>
+
+        <rect x="796" y="40" width="136" height="64" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="864" y="68" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Delivery Sim</text>
+        <text x="864" y="84" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GCP / AWS target</text>
+
+        <!-- Legend strip -->
+        <line x1="36" y1="532" x2="928" y2="532" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="36" y="552" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+        <line x1="36" y1="570" x2="64" y2="570" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#request-sequence-arrow-link)"/>
+        <text x="72" y="573" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">HTTP call</text>
+        <line x1="168" y1="570" x2="196" y2="570" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#request-sequence-arrow-open)"/>
+        <text x="204" y="573" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Async dispatch</text>
+        <line x1="324" y1="570" x2="352" y2="570" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#request-sequence-arrow)"/>
+        <text x="360" y="573" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Return</text>
+        <line x1="440" y1="570" x2="468" y2="570" stroke="#bf4520" stroke-width="1.4" marker-end="url(#request-sequence-arrow-accent)"/>
+        <text x="476" y="573" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Headline delivery</text>
+      </svg>

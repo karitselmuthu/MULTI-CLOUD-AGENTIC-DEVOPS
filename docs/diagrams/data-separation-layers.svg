@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="data-separation-layers-title data-separation-layers-desc" id="data-separation-layers-root">
+        <title id="data-separation-layers-title">Four-store data separation and retention</title>
+        <desc id="data-separation-layers-desc">Layer stack separating durable PostgreSQL workflow metadata, focal immutable object-store evidence, Qdrant tenant-filtered vectors, and disposable Redis TTL cache.</desc>
+        <defs>
+      <style>#data-separation-layers-root { --color-paper:#f5f5f5; --color-ink:#2d3142; --color-muted:#4f5d75; --color-accent:#bf4520; --font-sans:'Geist',system-ui,sans-serif; --font-serif:'Instrument Serif','Noto Serif',serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+      #data-separation-layers-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #data-separation-layers-root .diagram-container { width:100%; overflow-x:auto; }
+      @media print {
+#data-separation-layers-root .diagram-container { overflow-x: visible; }
+}</style></defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- Direction column -->
+        <text x="64" y="68" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.16em">DURABLE</text>
+        <line x1="64" y1="84" x2="64" y2="336" stroke="#2d3142" stroke-width="1" stroke-opacity="0.30"/>
+        <polygon points="60,84 68,84 64,76" fill="#4f5d75"/>
+        <text x="64" y="352" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.16em">EPHEMERAL</text>
+
+        <!-- Outer hairlines -->
+        <line x1="120" y1="80" x2="920" y2="80" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+        <line x1="120" y1="336" x2="920" y2="336" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+        <!-- L4: Workflow Metadata (PostgreSQL) -->
+        <rect x="120" y="80" width="800" height="64" fill="#ffffff"/>
+        <line x1="120" y1="144" x2="920" y2="144" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+        <text x="140" y="116" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">L4</text>
+        <text x="232" y="118" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Workflow Metadata</text>
+        <text x="900" y="116" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">PostgreSQL · workflows + audit_events</text>
+
+        <!-- L3: Immutable Evidence (FOCAL) -->
+        <rect x="120" y="144" width="800" height="64" fill="#bf4520" fill-opacity="0.08"/>
+        <rect x="120" y="144" width="800" height="64" fill="none" stroke="#bf4520" stroke-width="1"/>
+        <text x="140" y="180" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" font-weight="600" letter-spacing="0.14em">L3</text>
+        <text x="232" y="182" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Immutable Evidence</text>
+        <text x="900" y="180" fill="#bf4520" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">Object Store (GCS / S3 / MinIO) · sha256 artifacts</text>
+
+        <!-- L2: Approved Vectors -->
+        <rect x="120" y="208" width="800" height="64" fill="#f5f5f5"/>
+        <line x1="120" y1="272" x2="920" y2="272" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+        <text x="140" y="244" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">L2</text>
+        <text x="232" y="246" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Approved Knowledge</text>
+        <text x="900" y="244" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">Qdrant · tenant + role ACL filter</text>
+
+        <!-- L1: Disposable Cache -->
+        <rect x="120" y="272" width="800" height="64" fill="#ececec"/>
+        <text x="140" y="308" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">L1</text>
+        <text x="232" y="310" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Disposable Cache</text>
+        <text x="900" y="308" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">Redis · tenant TTL only (never approvals)</text>
+
+        <!-- Caption -->
+        <text x="120" y="392" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.16em">BOUNDARY RULE</text>
+        <text x="240" y="392" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif" font-style="italic">Approvals and plan digests never enter Redis or Qdrant; immutable artifacts stay isolated in object storage.</text>
+      </svg>
