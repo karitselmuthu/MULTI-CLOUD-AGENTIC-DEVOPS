@@ -91,7 +91,8 @@ async def test_approval_timeout_without_execution():
     workflow_id = str(uuid4())
     value = WorkflowInput(
         workflow_id=workflow_id,
-        request_json=request_json("azure", "dev"),
+        # "azure" commented out for future Azure support
+        request_json=request_json("gcp", "dev"),
     )
     queue = str(uuid4())
     async with await WorkflowEnvironment.start_time_skipping() as env:

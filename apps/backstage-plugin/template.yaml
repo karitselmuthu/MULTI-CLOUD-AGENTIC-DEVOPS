@@ -20,7 +20,8 @@ spec:
         cloud:
           title: Cloud
           type: string
-          enum: [aws, azure]
+          # azure commented out for future Azure support
+          enum: [aws, gcp]
         region:
           title: Region
           type: string

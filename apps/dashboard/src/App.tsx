@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { validateRequest, type FieldErrors, type RequestDraft } from './requestValidation'
 
 type Workflow = {
-  id: string; status: string; cloud: 'aws' | 'azure'; environment: string
+  id: string; status: string; cloud: 'aws' | 'gcp' // | 'azure' (commented out for future Azure support)
+  environment: string
   created_at: string; request_digest: string; plan_digest: string | null
 }
 type Detail = {
@@ -225,7 +226,7 @@ export default function App() {
           <label>Cost center<input required value={request.cost_center} aria-invalid={!!fieldErrors.cost_center} onChange={e => setRequest({ ...request, cost_center: e.target.value })} />{fieldErrors.cost_center && <small className="field-error" role="alert">{fieldErrors.cost_center}</small>}</label>
           <label>Application name<input required value={request.application.name} aria-invalid={!!fieldErrors.application} onChange={e => setRequest({ ...request, application: { ...request.application, name: e.target.value } })} />{fieldErrors.application && <small className="field-error" role="alert">{fieldErrors.application}</small>}</label>
           <label>Repository URL<input type="url" required value={request.application.repository} aria-invalid={!!fieldErrors.repository} onChange={e => setRequest({ ...request, application: { ...request.application, repository: e.target.value } })} />{fieldErrors.repository && <small className="field-error" role="alert">{fieldErrors.repository}</small>}</label>
-          <label>Cloud<select required value={request.cloud} aria-invalid={!!fieldErrors.cloud} onChange={e => setRequest({ ...request, cloud: e.target.value as RequestDraft['cloud'], infrastructure: { region: e.target.value === 'azure' ? 'eastus' : 'us-east-1', module: 'sandbox-api' } })}><option value="">Choose cloud</option><option value="aws">AWS</option><option value="azure">Azure</option></select>{fieldErrors.cloud && <small className="field-error" role="alert">{fieldErrors.cloud}</small>}</label>
+          <label>Cloud<select required value={request.cloud} aria-invalid={!!fieldErrors.cloud} onChange={e => setRequest({ ...request, cloud: e.target.value as RequestDraft['cloud'], infrastructure: { region: e.target.value === 'gcp' ? 'us-central1' : 'us-east-1', module: 'sandbox-api' } })}><option value="">Choose cloud</option><option value="aws">AWS</option><option value="gcp">GCP</option>{/* <option value="azure">Azure</option> — commented out for future Azure support */}</select>{fieldErrors.cloud && <small className="field-error" role="alert">{fieldErrors.cloud}</small>}</label>
           <label>Environment<select required value={request.environment} aria-invalid={!!fieldErrors.environment} onChange={e => setRequest({ ...request, environment: e.target.value })}><option value="">Choose environment</option>{['sandbox', 'dev', 'staging', 'prod'].map(x => <option key={x}>{x}</option>)}</select>{fieldErrors.environment && <small className="field-error" role="alert">{fieldErrors.environment}</small>}</label>
           <label>Region<input required value={request.infrastructure.region} aria-invalid={!!fieldErrors.region} onChange={e => setRequest({ ...request, infrastructure: { ...request.infrastructure, region: e.target.value } })} />{fieldErrors.region && <small className="field-error" role="alert">{fieldErrors.region}</small>}</label>
           <label>Approved module<input required value={request.infrastructure.module} aria-invalid={!!fieldErrors.module} onChange={e => setRequest({ ...request, infrastructure: { ...request.infrastructure, module: e.target.value } })} />{fieldErrors.module && <small className="field-error" role="alert">{fieldErrors.module}</small>}</label>

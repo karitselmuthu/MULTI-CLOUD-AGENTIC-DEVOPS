@@ -57,7 +57,46 @@ test_missing_tags_denied if {
     not allow with input as object.union(base, {"plan": plan})
 }
 
-test_public_acr_denied if {
-    plan := {"resource_changes": [{"address": "azurerm_container_registry.bad", "type": "azurerm_container_registry", "change": {"actions": ["create"], "after": {"public_network_access_enabled": true, "tags": {"owner": "team", "cost_center": "cc1", "environment": "sandbox"}}}}]}
+# Commented out for future Azure support:
+# test_public_acr_denied if {
+#     plan := {"resource_changes": [{"address": "azurerm_container_registry.bad", "type": "azurerm_container_registry", "change": {"actions": ["create"], "after": {"public_network_access_enabled": true, "tags": {"owner": "team", "cost_center": "cc1", "environment": "sandbox"}}}}]}
+#     not allow with input as object.union(base, {"plan": plan})
+# }
+
+test_approved_gcp_plan if {
+    plan := {"resource_changes": [
+        {"address": "google_compute_network.sandbox", "type": "google_compute_network", "change": {"actions": ["create"], "after": {"auto_create_subnetworks": false}}},
+        {"address": "google_compute_subnetwork.private", "type": "google_compute_subnetwork", "change": {"actions": ["create"], "after": {"private_ip_google_access": true}}},
+        {"address": "google_artifact_registry_repository.images", "type": "google_artifact_registry_repository", "change": {"actions": ["create"], "after": {
+            "docker_config": [{"immutable_tags": true}],
+            "labels": {"owner": "team", "cost_center": "cc1", "environment": "sandbox"}
+        }}}
+    ]}
+    allow with input as object.union(base, {"plan": plan})
+}
+
+test_gcp_auto_subnet_network_denied if {
+    plan := {"resource_changes": [{"address": "google_compute_network.bad", "type": "google_compute_network", "change": {"actions": ["create"], "after": {"auto_create_subnetworks": true}}}]}
+    not allow with input as object.union(base, {"plan": plan})
+}
+
+test_gcp_subnetwork_without_private_google_access_denied if {
+    plan := {"resource_changes": [{"address": "google_compute_subnetwork.bad", "type": "google_compute_subnetwork", "change": {"actions": ["create"], "after": {"private_ip_google_access": false}}}]}
+    not allow with input as object.union(base, {"plan": plan})
+}
+
+test_gcp_mutable_artifact_registry_denied if {
+    plan := {"resource_changes": [{"address": "google_artifact_registry_repository.bad", "type": "google_artifact_registry_repository", "change": {"actions": ["create"], "after": {
+        "docker_config": [{"immutable_tags": false}],
+        "labels": {"owner": "team", "cost_center": "cc1", "environment": "sandbox"}
+    }}}]}
+    not allow with input as object.union(base, {"plan": plan})
+}
+
+test_gcp_missing_labels_denied if {
+    plan := {"resource_changes": [{"address": "google_artifact_registry_repository.bad", "type": "google_artifact_registry_repository", "change": {"actions": ["create"], "after": {
+        "docker_config": [{"immutable_tags": true}],
+        "labels": {"environment": "sandbox"}
+    }}}]}
     not allow with input as object.union(base, {"plan": plan})
 }

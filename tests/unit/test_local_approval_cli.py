@@ -12,7 +12,8 @@ from security.identity.tokens import ApprovalClaims, TokenVerifier
 KEY = "local-test-signing-key-with-32-plus-bytes"
 
 
-@pytest.mark.parametrize("cloud,region", [("aws", "us-east-1"), ("azure", "eastus")])
+# ("azure", "eastus") commented out for future Azure support
+@pytest.mark.parametrize("cloud,region", [("aws", "us-east-1"), ("gcp", "us-central1")])
 def test_approval_issuer_binds_both_cloud_plans(cloud, region):
     workflow_id = str(uuid4())
     digest = "a" * 64

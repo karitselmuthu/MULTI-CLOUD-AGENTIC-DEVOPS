@@ -21,7 +21,8 @@ class RepositoryAdapter(Protocol):
 
 class MockRepositoryAdapter:
     def propose(self, repository: str, workflow_id: str, content: str) -> PullRequest:
-        if not repository.startswith("https://github.com/") and not repository.startswith("https://dev.azure.com/"):
+        # Azure DevOps URLs ("https://dev.azure.com/") commented out for future Azure support
+        if not repository.startswith("https://github.com/"):
             raise ValueError("unsupported mock repository URL")
         branch = f"agent/{workflow_id}"
         digest = hashlib.sha256(content.encode()).hexdigest()

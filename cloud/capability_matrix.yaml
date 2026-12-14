@@ -2,25 +2,33 @@
 capabilities:
   landing_zone:
     aws: Control Tower / AFT
-    azure: Azure Landing Zones
+    gcp: Cloud Foundation Toolkit / Organizations
+    # azure: Azure Landing Zones  # Future Azure support
   kubernetes:
     aws: EKS
-    azure: AKS
+    gcp: GKE
+    # azure: AKS  # Future Azure support
   registry:
     aws: ECR
-    azure: ACR
+    gcp: Artifact Registry
+    # azure: ACR  # Future Azure support
   identity:
     aws: IAM / STS / Pod Identity
-    azure: Entra ID / Workload Identity
+    gcp: IAM / Workload Identity Federation
+    # azure: Entra ID / Workload Identity  # Future Azure support
   secrets:
     aws: Secrets Manager / Vault
-    azure: Key Vault / Vault
+    gcp: Secret Manager / Vault
+    # azure: Key Vault / Vault  # Future Azure support
   monitoring:
     aws: CloudWatch
-    azure: Azure Monitor
+    gcp: Cloud Monitoring / Cloud Logging
+    # azure: Azure Monitor  # Future Azure support
   immutable_evidence:
     aws: S3 Object Lock
-    azure: Immutable Blob Storage
+    gcp: Cloud Storage Bucket Lock
+    # azure: Immutable Blob Storage  # Future Azure support
   sandbox:
     aws: Dedicated account
-    azure: Dedicated subscription
+    gcp: Dedicated project
+    # azure: Dedicated subscription  # Future Azure support

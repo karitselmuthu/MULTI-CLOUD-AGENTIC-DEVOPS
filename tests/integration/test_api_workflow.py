@@ -21,7 +21,8 @@ from security.identity.tokens import ApprovalClaims, TokenVerifier
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("cloud,region", [("aws", "us-east-1"), ("azure", "eastus")])
+# ("azure", "eastus") commented out for future Azure support
+@pytest.mark.parametrize("cloud,region", [("aws", "us-east-1"), ("gcp", "us-central1")])
 async def test_api_request_to_signed_mock_approval(tmp_path, monkeypatch, cloud, region):
     binary = os.getenv("OPA_BIN") or shutil.which("opa")
     if not binary or not Path(binary).is_file():

@@ -37,7 +37,8 @@ def test_mock_run_requires_exact_approval_and_tenant_scope():
 def test_cross_tenant_and_wrong_digest_denied():
     verifier, approval, wrong_tenant = tokens(tenant="team-b")
     tacos = MockTacos(verifier)
-    workspace = Workspace("team-a", "azure", "sandbox", 10)
+    # "azure" commented out for future Azure support
+    workspace = Workspace("team-a", "gcp", "sandbox", 10)
     tacos.plan(run(workspace))
     with pytest.raises(PermissionError, match="workload scope"):
         tacos.apply("w1", approval, wrong_tenant)

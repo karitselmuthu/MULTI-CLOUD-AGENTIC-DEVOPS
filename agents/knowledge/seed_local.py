@@ -10,7 +10,8 @@ from knowledge.ingestion import ApprovedSource, RepositoryIngestor
 
 FIXTURES = (
     "infrastructure/modules/aws/README.md",
-    "infrastructure/modules/azure/README.md",
+    "infrastructure/modules/gcp/README.md",
+    # "infrastructure/modules/azure/README.md",  # Commented out for future Azure support
     "docs/architecture/cloud-sandbox-standard.md",
     "docs/governance/security-policy-reference.md",
     "docs/runbooks/local-workflow-recovery.md",

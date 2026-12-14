@@ -28,6 +28,7 @@ RUN uv sync --locked --no-dev
 FROM python:3.12-slim
 ENV PATH="/app/.venv/bin:${PATH}" \
     AWS_SANDBOX_MODE=1 \
+    GCP_SANDBOX_MODE=0 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HOME=/tmp
@@ -38,4 +39,4 @@ COPY --from=dashboard /dashboard/dist /app/apps/dashboard/dist
 COPY --from=opa /opa /usr/local/bin/opa
 USER 10001:10001
 EXPOSE 8000
-CMD ["uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "127.0.0.1"]
+CMD ["sh", "-c", "exec uvicorn apps.api.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips ${FORWARDED_ALLOW_IPS:-127.0.0.1}"]
