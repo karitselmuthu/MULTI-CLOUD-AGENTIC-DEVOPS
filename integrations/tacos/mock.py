@@ -56,7 +56,8 @@ class MockTacos:
     def plan(self, run: TacosRun) -> TacosRun:
         if run.workspace.environment != "sandbox" or run.status != "planned":
             raise PermissionError("only sandbox plans are supported")
-        if run.workspace.cloud not in {"aws", "azure"} or not run.workspace.tenant:
+        # "azure" commented out for future Azure support
+        if run.workspace.cloud not in {"aws", "gcp"} or not run.workspace.tenant:
             raise ValueError("unsupported cloud or tenant")
         if run.estimated_cost < 0 or run.workspace.budget_limit <= 0 or not re.fullmatch(r"[0-9a-f]{64}", run.plan_digest):
             raise ValueError("invalid plan estimate or digest")

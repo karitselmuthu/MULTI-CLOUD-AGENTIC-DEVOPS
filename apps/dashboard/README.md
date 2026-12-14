@@ -30,7 +30,7 @@ npm run dev
 
 Open `http://127.0.0.1:5173` and enter the `LOCAL_DASHBOARD_TOKEN` value from `.env`. The requester's email in the form must equal `LOCAL_DASHBOARD_REQUESTER`. The token is kept in React state for this browser tab. The dashboard API is disabled when either environment variable is absent. This shared local token is a development control, not enterprise identity or tenant authorization. A real portal must use authenticated users and tenant-scoped permissions before it is exposed outside an isolated workstation.
 
-Submit an AWS request with region `us-east-1` or an Azure request with region `eastus`; both use approved module `sandbox-api`. When a plan reaches **Awaiting approval**, review its digest, then select **Show local mock token** in the plan panel. The token appears in the approval field; select **Submit approval** to continue. No approver email is needed for this local simulation.
+Submit an AWS request with region `us-east-1` or a GCP request with region `us-central1`; both use approved module `sandbox-api`. <!-- Azure (region `eastus`) is commented out for future Azure support. --> When a plan reaches **Awaiting approval**, review its digest, then select **Show local mock token** in the plan panel. The token appears in the approval field; select **Submit approval** to continue. No approver email is needed for this local simulation.
 
 If you prefer the terminal, run this in a separate terminal with the same `.env` loaded:
 

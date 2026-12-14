@@ -23,9 +23,10 @@ def test_postgres_intake_survives_app_restart():
     sessions = sessionmaker(engine, expire_on_commit=False)
     key = f"pg-{uuid4()}"
     body = {
-        "cloud": "azure", "environment": "sandbox", "requester": "engineer@example.com",
+        # "azure" / "eastus" commented out for future Azure support
+        "cloud": "gcp", "environment": "sandbox", "requester": "engineer@example.com",
         "application": {"name": "sample-api", "repository": "https://github.com/example/sample-api"},
-        "infrastructure": {"region": "eastus", "module": "sandbox-api"},
+        "infrastructure": {"region": "us-central1", "module": "sandbox-api"},
         "approval": {"required": True},
     }
     with TestClient(create_app(sessions)) as first:

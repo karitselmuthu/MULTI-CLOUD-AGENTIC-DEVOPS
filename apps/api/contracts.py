@@ -14,7 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class Cloud(StrEnum):
     AWS = "aws"
-    AZURE = "azure"
+    GCP = "gcp"
+    # AZURE = "azure"  # Commented out for future Azure support
 
 
 class Environment(StrEnum):

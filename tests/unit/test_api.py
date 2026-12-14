@@ -36,7 +36,8 @@ def request_body(cloud="aws"):
     }
 
 
-@pytest.mark.parametrize("cloud", ["aws", "azure"])
+# "azure" commented out for future Azure support
+@pytest.mark.parametrize("cloud", ["aws", "gcp"])
 def test_submit_and_read(client, cloud):
     http, sessions = client
     response = http.post("/requests", json=request_body(cloud), headers={"Idempotency-Key": cloud})
@@ -54,8 +55,10 @@ def test_submit_and_read(client, cloud):
 
 def test_invalid_input_and_missing_idempotency_key(client):
     http, _ = client
-    bad = request_body("gcp")
+    bad = request_body("oracle")
     assert http.post("/requests", json=bad, headers={"Idempotency-Key": "bad"}).status_code == 422
+    # Azure is currently commented out for future support.
+    assert http.post("/requests", json=request_body("azure"), headers={"Idempotency-Key": "azure-disabled"}).status_code == 422
     assert http.post("/requests", json=request_body()).status_code == 422
     bad = request_body()
     bad["approval"] = {"required": False}

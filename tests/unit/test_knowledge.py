@@ -19,16 +19,22 @@ def test_approved_knowledge_has_citations_and_tenant_role_filters():
         "Approved VPC restriction for auditors", "team-a", ("auditor",),
         "def456", "security-owner",
     ))
+    # Azure VNet fixture commented out for future Azure support:
+    # index.approve(ApprovedDocument(
+    #     "repo://infrastructure/modules/azure/README.md", "Azure VNet",
+    #     "Approved Azure VNet architecture", "team-b", ("engineer",),
+    #     "ghi789", "platform-owner",
+    # ))
     index.approve(ApprovedDocument(
-        "repo://infrastructure/modules/azure/README.md", "Azure VNet",
-        "Approved Azure VNet architecture", "team-b", ("engineer",),
+        "repo://infrastructure/modules/gcp/README.md", "GCP VPC",
+        "Approved GCP VPC architecture", "team-b", ("engineer",),
         "ghi789", "platform-owner",
     ))
     hits = index.search("VPC private subnet", tenant="team-a", roles=("engineer",))
     assert len(hits) == 1
     assert hits[0].source.startswith("repo://")
     assert hits[0].revision == "abc123"
-    assert index.search("VPC", tenant="team-b", roles=("engineer",))[0].title == "Azure VNet"
+    assert index.search("VPC", tenant="team-b", roles=("engineer",))[0].title == "GCP VPC"
 
 
 def test_unapproved_or_unscoped_knowledge_is_denied():

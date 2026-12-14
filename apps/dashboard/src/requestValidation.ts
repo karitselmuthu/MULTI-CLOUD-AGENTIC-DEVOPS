@@ -2,7 +2,8 @@
 // Sources: https://react.dev/reference/react-dom/components/input
 //          https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Constraint_validation
 export type RequestDraft = {
-  cloud: '' | 'aws' | 'azure'; environment: string; requester: string
+  cloud: '' | 'aws' | 'gcp' // | 'azure' (commented out for future Azure support)
+  environment: string; requester: string
   cost_center: string; description: string
   application: { name: string; repository: string }
   infrastructure: { region: string; module: string }

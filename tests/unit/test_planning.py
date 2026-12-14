@@ -11,7 +11,8 @@ from orchestration.state.contracts import WorkflowInput
 ROOT = Path(__file__).parents[2]
 
 
-@pytest.mark.parametrize("case", ["aws-sandbox", "azure-dev"])
+# "azure-dev" commented out for future Azure support
+@pytest.mark.parametrize("case", ["aws-sandbox", "gcp-dev"])
 def test_golden_plan(case):
     request_json = (ROOT / "evaluations/golden_requests" / f"{case}.json").read_text()
     expected = json.loads((ROOT / "evaluations/expected_plans" / f"{case}.json").read_text())
@@ -26,7 +27,8 @@ def test_golden_plan(case):
 def test_gateway_cannot_change_target():
     class BadGateway:
         def propose(self, request):
-            return {"cloud": "azure", "environment": "prod", "application": "sample-api", "action": "simulate"}
+            # "azure" commented out for future Azure support
+            return {"cloud": "gcp", "environment": "prod", "application": "sample-api", "action": "simulate"}
 
     request_json = (ROOT / "evaluations/golden_requests/aws-sandbox.json").read_text()
     with pytest.raises(ValueError, match="changed the approved target"):
@@ -42,10 +44,20 @@ def test_unsupported_module_fails_closed():
         })
 
 
-def test_azure_unsupported_capability_has_explicit_error():
-    request = json.loads((ROOT / "evaluations/golden_requests/azure-dev.json").read_text())
+def test_gcp_unsupported_capability_has_explicit_error():
+    request = json.loads((ROOT / "evaluations/golden_requests/gcp-dev.json").read_text())
     request["infrastructure"]["module"] = "aws-only-module"
     with pytest.raises(ValueError, match="unsupported module for cloud"):
         build_graph(MockModelGateway()).invoke({
-            "value": WorkflowInput("workflow-azure", json.dumps(request))
+            "value": WorkflowInput("workflow-gcp", json.dumps(request))
         })
+
+
+# Commented out for future Azure support:
+# def test_azure_unsupported_capability_has_explicit_error():
+#     request = json.loads((ROOT / "evaluations/golden_requests/azure-dev.json").read_text())
+#     request["infrastructure"]["module"] = "aws-only-module"
+#     with pytest.raises(ValueError, match="unsupported module for cloud"):
+#         build_graph(MockModelGateway()).invoke({
+#             "value": WorkflowInput("workflow-azure", json.dumps(request))
+#         })

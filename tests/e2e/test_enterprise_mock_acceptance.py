@@ -16,7 +16,8 @@ from security.identity.tokens import ApprovalClaims, TokenVerifier
 from security.supply_chain.provenance import MockAttestor, mock_sbom
 
 
-@pytest.mark.parametrize("cloud,region", [("aws", "us-east-1"), ("azure", "eastus")])
+# ("azure", "eastus") commented out for future Azure support
+@pytest.mark.parametrize("cloud,region", [("aws", "us-east-1"), ("gcp", "us-central1")])
 def test_cross_cloud_governed_mock_release(cloud, region):
     workflow_id = f"acceptance-{cloud}"
     verifier = TokenVerifier(b"local-test-signing-key-with-32-plus-bytes")

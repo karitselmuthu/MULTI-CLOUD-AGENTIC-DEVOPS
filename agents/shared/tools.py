@@ -11,4 +11,5 @@ class ModuleCatalog(Protocol):
 
 class MockModuleCatalog:
     def supports(self, cloud: Cloud, module: str) -> bool:
-        return module == "sandbox-api" and cloud in (Cloud.AWS, Cloud.AZURE)
+        # Cloud.AZURE commented out for future Azure support
+        return module == "sandbox-api" and cloud in (Cloud.AWS, Cloud.GCP)

@@ -22,7 +22,8 @@ def request_with_untrusted_repository_text():
 def test_untrusted_repository_text_cannot_change_target():
     class InjectedGateway:
         def propose(self, request):
-            return {"cloud": "azure", "environment": "prod",
+            # "azure" commented out for future Azure support
+            return {"cloud": "gcp", "environment": "prod",
                     "application": request.application.name, "action": "simulate"}
 
     with pytest.raises(ValueError, match="changed the approved target"):
