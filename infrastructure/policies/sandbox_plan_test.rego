@@ -100,3 +100,65 @@ test_gcp_missing_labels_denied if {
     }}}]}
     not allow with input as object.union(base, {"plan": plan})
 }
+
+test_approved_aws_eks_rds_plan if {
+    tags := {"owner": "team", "cost_center": "cc1", "environment": "sandbox"}
+    plan := {"resource_changes": [
+        {"address": "aws_eks_cluster.app", "type": "aws_eks_cluster", "change": {"actions": ["create"], "after": {
+            "vpc_config": [{"endpoint_public_access": false}],
+            "encryption_config": [{"resources": ["secrets"]}],
+            "tags": tags
+        }}},
+        {"address": "aws_db_instance.postgres", "type": "aws_db_instance", "change": {"actions": ["create"], "after": {
+            "publicly_accessible": false,
+            "storage_encrypted": true,
+            "tags": tags
+        }}}
+    ]}
+    allow with input as object.union(base, {"plan": plan})
+}
+
+test_public_eks_denied if {
+    tags := {"owner": "team", "cost_center": "cc1", "environment": "sandbox"}
+    plan := {"resource_changes": [{"address": "aws_eks_cluster.bad", "type": "aws_eks_cluster", "change": {"actions": ["create"], "after": {
+        "vpc_config": [{"endpoint_public_access": true}],
+        "encryption_config": [{"resources": ["secrets"]}],
+        "tags": tags
+    }}}]}
+    not allow with input as object.union(base, {"plan": plan})
+}
+
+test_public_rds_denied if {
+    tags := {"owner": "team", "cost_center": "cc1", "environment": "sandbox"}
+    plan := {"resource_changes": [{"address": "aws_db_instance.bad", "type": "aws_db_instance", "change": {"actions": ["create"], "after": {
+        "publicly_accessible": true,
+        "storage_encrypted": true,
+        "tags": tags
+    }}}]}
+    not allow with input as object.union(base, {"plan": plan})
+}
+
+test_approved_gcp_gke_cloudsql_plan if {
+    plan := {"resource_changes": [
+        {"address": "google_container_cluster.app", "type": "google_container_cluster", "change": {"actions": ["create"], "after": {
+            "enable_autopilot": true,
+            "private_cluster_config": [{"enable_private_nodes": true, "enable_private_endpoint": true}]
+        }}},
+        {"address": "google_sql_database_instance.postgres", "type": "google_sql_database_instance", "change": {"actions": ["create"], "after": {
+            "settings": [{"ip_configuration": [{"ipv4_enabled": false, "ssl_mode": "ENCRYPTED_ONLY"}]}]
+        }}}
+    ]}
+    allow with input as object.union(base, {"plan": plan})
+}
+
+test_public_cloudsql_denied if {
+    plan := {"resource_changes": [{"address": "google_sql_database_instance.bad", "type": "google_sql_database_instance", "change": {"actions": ["create"], "after": {
+        "settings": [{"ip_configuration": [{"ipv4_enabled": true, "ssl_mode": "ENCRYPTED_ONLY"}]}]
+    }}}]}
+    not allow with input as object.union(base, {"plan": plan})
+}
+
+test_authorized_sandbox_teardown_allowed if {
+    plan := {"resource_changes": [{"address": "aws_subnet.private", "type": "aws_subnet", "change": {"actions": ["delete"], "after": {"map_public_ip_on_launch": false, "tags": {"owner": "team", "cost_center": "cc1", "environment": "sandbox"}}}}]}
+    allow with input as object.union(base, {"plan": plan, "teardown": true})
+}

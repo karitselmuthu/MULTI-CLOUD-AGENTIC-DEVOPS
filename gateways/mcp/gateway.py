@@ -12,6 +12,12 @@ from pathlib import Path
 from security.identity.tokens import AgentClaims, ApprovalClaims, TokenVerifier
 
 
+LIVE_TOOLS = frozenset({
+    "terraform.plan", "terraform.apply", "terraform.destroy",
+    "helm.deploy", "argocd.sync", "k8s.provision", "k8s.teardown",
+})
+
+
 @dataclass(frozen=True)
 class ToolContext:
     workflow_id: str
@@ -76,7 +82,10 @@ class MCPGateway:
         if not self.policy.allows(policy_input):
             raise PermissionError("tool invocation denied")
         if tool == "catalog.read":
-            return {"modules": ["sandbox-api"]}
+            modules = ["sandbox-api", "managed-app", "ephemeral-app"] if os.getenv("EXECUTION_MODE", "mock").lower() == "live" else ["sandbox-api"]
+            return {"modules": modules}
         if tool == "mock.execute":
             return {"status": "simulated", "workflow_id": context.workflow_id, "plan_digest": context.plan_digest}
+        if tool in LIVE_TOOLS:
+            return {"status": "authorized", "tool": tool, "workflow_id": context.workflow_id, "plan_digest": context.plan_digest}
         raise PermissionError("unknown tool")
