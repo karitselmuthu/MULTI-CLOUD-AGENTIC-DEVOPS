@@ -1,4 +1,5 @@
 # MULTI-CLOUD-AGENTIC-DEVOPS
+[![Top language](https://img.shields.io/github/languages/top/karitselmuthu/MULTI-CLOUD-AGENTIC-DEVOPS?style=flat-square)](https://github.com/karitselmuthu/MULTI-CLOUD-AGENTIC-DEVOPS/languages)
 
 [![Infrastructure checks](https://github.com/karitselmuthu/MULTI-CLOUD-AGENTIC-DEVOPS/actions/workflows/infrastructure.yml/badge.svg)](https://github.com/karitselmuthu/MULTI-CLOUD-AGENTIC-DEVOPS/actions/workflows/infrastructure.yml)
 [![Stage A checks](https://github.com/karitselmuthu/MULTI-CLOUD-AGENTIC-DEVOPS/actions/workflows/stage-a.yml/badge.svg)](https://github.com/karitselmuthu/MULTI-CLOUD-AGENTIC-DEVOPS/actions/workflows/stage-a.yml)
