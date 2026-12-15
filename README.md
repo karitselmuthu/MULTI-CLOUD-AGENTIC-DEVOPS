@@ -2,6 +2,15 @@
 
 [![Infrastructure checks](https://github.com/karitselmuthu/MULTI-CLOUD-AGENTIC-DEVOPS/actions/workflows/infrastructure.yml/badge.svg)](https://github.com/karitselmuthu/MULTI-CLOUD-AGENTIC-DEVOPS/actions/workflows/infrastructure.yml)
 [![Stage A checks](https://github.com/karitselmuthu/MULTI-CLOUD-AGENTIC-DEVOPS/actions/workflows/stage-a.yml/badge.svg)](https://github.com/karitselmuthu/MULTI-CLOUD-AGENTIC-DEVOPS/actions/workflows/stage-a.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+![Python 69.1%](https://img.shields.io/badge/Python-69.1%25-3776AB?logo=python&logoColor=white)
+![HCL 14.2%](https://img.shields.io/badge/HCL-14.2%25-844FBA?logo=terraform&logoColor=white)
+![TypeScript 9.6%](https://img.shields.io/badge/TypeScript-9.6%25-3178C6?logo=typescript&logoColor=white)
+![Open Policy Agent 3.7%](https://img.shields.io/badge/Open%20Policy%20Agent-3.7%25-5E7F?logo=openpolicyagent&logoColor=white)
+![CSS 2.8%](https://img.shields.io/badge/CSS-2.8%25-663399)
+![Dockerfile 0.5%](https://img.shields.io/badge/Dockerfile-0.5%25-2496ED?logo=docker&logoColor=white)
+![HTML 0.1%](https://img.shields.io/badge/HTML-0.1%25-E34F26?logo=html5&logoColor=white)
 
 Production-oriented Agentic DevOps platform for governed infrastructure and application delivery across AWS and GCP. <!-- Azure support is commented out and will be used in future. -->
 
