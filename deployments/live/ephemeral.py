@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 
 from apps.api.contracts import Cloud, RequestCreate
 from deployments.live.executor import CommandRunner, default_runner
@@ -18,17 +17,22 @@ ROOT = Path(__file__).resolve().parents[2]
 class SharedClusterConfig:
     artifacts_dir: Path
     kubectl_bin: str = "kubectl"
+    base_domain: str = ""
     aws_context: str = ""
     aws_cluster_name: str = "shared-platform-eks"
     aws_registry_url: str = ""
     aws_storage_class: str = "gp3"
     aws_ingress_class: str = "alb"
     aws_alb_group: str = "shared-platform-alb"
+    aws_alb_scheme: str = "internal"
+    aws_acm_certificate_arn: str = ""
     gcp_context: str = ""
     gcp_cluster_name: str = "shared-platform-gke"
     gcp_registry_url: str = ""
     gcp_storage_class: str = "standard-rwo"
     gcp_ingress_class: str = "gce-internal"
+    gcp_static_ip_name: str = ""
+    gcp_tls_secret: str = ""
     pvc_size: str = ""
 
     @classmethod
@@ -36,17 +40,22 @@ class SharedClusterConfig:
         return cls(
             artifacts_dir=Path(os.getenv("LIVE_ARTIFACTS_DIR", str(ROOT / ".live-artifacts"))),
             kubectl_bin=os.getenv("KUBECTL_BIN", "kubectl"),
+            base_domain=os.getenv("SHARED_BASE_DOMAIN", "").strip().rstrip("."),
             aws_context=os.getenv("SHARED_AWS_KUBE_CONTEXT", ""),
             aws_cluster_name=os.getenv("SHARED_AWS_CLUSTER_NAME", "shared-platform-eks"),
             aws_registry_url=os.getenv("SHARED_AWS_REGISTRY_URL", ""),
             aws_storage_class=os.getenv("SHARED_AWS_STORAGE_CLASS", "gp3"),
             aws_ingress_class=os.getenv("SHARED_AWS_INGRESS_CLASS", "alb"),
             aws_alb_group=os.getenv("SHARED_AWS_ALB_GROUP", "shared-platform-alb"),
+            aws_alb_scheme=os.getenv("SHARED_AWS_ALB_SCHEME", "internal"),
+            aws_acm_certificate_arn=os.getenv("SHARED_AWS_ACM_CERT_ARN", ""),
             gcp_context=os.getenv("SHARED_GCP_KUBE_CONTEXT", ""),
             gcp_cluster_name=os.getenv("SHARED_GCP_CLUSTER_NAME", "shared-platform-gke"),
             gcp_registry_url=os.getenv("SHARED_GCP_REGISTRY_URL", ""),
             gcp_storage_class=os.getenv("SHARED_GCP_STORAGE_CLASS", "standard-rwo"),
             gcp_ingress_class=os.getenv("SHARED_GCP_INGRESS_CLASS", "gce-internal"),
+            gcp_static_ip_name=os.getenv("SHARED_GCP_STATIC_IP_NAME", ""),
+            gcp_tls_secret=os.getenv("SHARED_GCP_TLS_SECRET", ""),
             pvc_size=os.getenv("EPHEMERAL_PVC_SIZE", ""),
         )
 
@@ -54,6 +63,14 @@ class SharedClusterConfig:
 def ephemeral_namespace_for(request: RequestCreate) -> str:
     raw = f"{request.application.name}-{request.environment.value}"[:63].rstrip("-")
     return re.sub(r"[^a-z0-9-]", "-", raw.lower())
+
+
+def app_hostname_for(request: RequestCreate, cloud: Cloud, base_domain: str) -> str:
+    domain = base_domain.strip().strip(".")
+    if not domain:
+        return ""
+    suffix = f"-{cloud.value}" if request.cloud == Cloud.BOTH else ""
+    return f"{request.application.name}{suffix}.{domain}"
 
 
 def _target_clouds(request: RequestCreate) -> list[Cloud]:
@@ -125,6 +142,11 @@ spec:
   ingress:
     - from:
         - podSelector: {{}}
+    - ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 8501
   egress:
     - to:
         - podSelector: {{}}
@@ -194,7 +216,14 @@ def _run_kubectl(runner: CommandRunner, args: list[str], *, stdin_text: str | No
         raise RuntimeError(f"{label} failed (exit {proc.returncode}): {detail}")
 
 
-def _outputs_for_cloud(cfg: SharedClusterConfig, cloud: Cloud, namespace: str, prefix: str) -> dict[str, str]:
+def _outputs_for_cloud(
+    cfg: SharedClusterConfig,
+    request: RequestCreate,
+    cloud: Cloud,
+    namespace: str,
+    prefix: str,
+) -> dict[str, str]:
+    hostname = app_hostname_for(request, cloud, cfg.base_domain)
     if cloud == Cloud.AWS:
         raw = {
             "eks_cluster_name": cfg.aws_cluster_name,
@@ -203,6 +232,11 @@ def _outputs_for_cloud(cfg: SharedClusterConfig, cloud: Cloud, namespace: str, p
             "storage_class": cfg.aws_storage_class,
             "ingress_class": cfg.aws_ingress_class,
             "alb_group_name": cfg.aws_alb_group,
+            "alb_scheme": cfg.aws_alb_scheme,
+            "acm_certificate_arn": cfg.aws_acm_certificate_arn,
+            "routing_mode": "subdomain",
+            "app_hostname": hostname,
+            "app_url": f"https://{hostname}/" if hostname else "",
         }
     else:
         raw = {
@@ -211,6 +245,12 @@ def _outputs_for_cloud(cfg: SharedClusterConfig, cloud: Cloud, namespace: str, p
             "namespace": namespace,
             "storage_class": cfg.gcp_storage_class,
             "ingress_class": cfg.gcp_ingress_class,
+            "global_static_ip_name": cfg.gcp_static_ip_name,
+            "tls_secret_name": cfg.gcp_tls_secret,
+            "managed_certificate_name": f"{request.application.name}-cert" if hostname and not cfg.gcp_tls_secret else "",
+            "routing_mode": "subdomain",
+            "app_hostname": hostname,
+            "app_url": f"https://{hostname}/" if hostname else "",
         }
     return {(f"{prefix}{k}" if prefix else k): v for k, v in raw.items() if v}
 
@@ -255,7 +295,7 @@ def provision_ephemeral_app(
             label=f"kubectl apply ({cloud.value})",
         )
         prefix = f"{cloud.value}_" if len(clouds) > 1 else ""
-        outputs.update(_outputs_for_cloud(cfg, cloud, namespace, prefix))
+        outputs.update(_outputs_for_cloud(cfg, request, cloud, namespace, prefix))
 
     (work_dir / "outputs.json").write_text(json.dumps(outputs, sort_keys=True))
     return outputs

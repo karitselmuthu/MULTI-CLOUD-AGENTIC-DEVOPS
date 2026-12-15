@@ -32,12 +32,17 @@ def test_ephemeral_plan_provision_and_eod_teardown_both_clouds(tmp_path: Path):
     assert ephemeral_namespace_for(req) == "investment-calculator-sandbox"
     cfg = SharedClusterConfig(
         artifacts_dir=tmp_path / "artifacts",
+        base_domain="apps.example.com",
         aws_context="arn:aws:eks:us-east-1:123456789012:cluster/shared-platform-eks",
         aws_cluster_name="shared-platform-eks",
         aws_registry_url="123456789012.dkr.ecr.us-east-1.amazonaws.com/shared-apps",
+        aws_alb_scheme="internet-facing",
+        aws_acm_certificate_arn="arn:aws:acm:us-east-1:123456789012:certificate/abc-123",
         gcp_context="gke_proj_us-central1_shared-platform-gke",
         gcp_cluster_name="shared-platform-gke",
         gcp_registry_url="us-central1-docker.pkg.dev/proj/shared-apps",
+        gcp_ingress_class="gce",
+        gcp_static_ip_name="shared-platform-ingress-ip",
         pvc_size="5Gi",
     )
 
@@ -45,6 +50,7 @@ def test_ephemeral_plan_provision_and_eod_teardown_both_clouds(tmp_path: Path):
     assert (work_dir / "ephemeral-aws.yaml").is_file()
     assert (work_dir / "ephemeral-gcp.yaml").is_file()
     assert "storageClassName: gp3" in (work_dir / "ephemeral-aws.yaml").read_text()
+    assert "port: 8501" in (work_dir / "ephemeral-aws.yaml").read_text()
     assert "storageClassName: standard-rwo" in (work_dir / "ephemeral-gcp.yaml").read_text()
 
     calls: list[tuple[list[str], str | None]] = []
@@ -59,8 +65,14 @@ def test_ephemeral_plan_provision_and_eod_teardown_both_clouds(tmp_path: Path):
     outputs = provision_ephemeral_app("wf-eph-1", req, plan_sha, config=cfg, runner=fake_runner)
     assert outputs["aws_eks_cluster_name"] == "shared-platform-eks"
     assert outputs["aws_ecr_repository_url"] == "123456789012.dkr.ecr.us-east-1.amazonaws.com/shared-apps"
+    assert outputs["aws_app_url"] == "https://investment-calculator-aws.apps.example.com/"
+    assert outputs["aws_acm_certificate_arn"] == "arn:aws:acm:us-east-1:123456789012:certificate/abc-123"
+    assert outputs["aws_alb_scheme"] == "internet-facing"
     assert outputs["gcp_gke_cluster_name"] == "shared-platform-gke"
     assert outputs["gcp_artifact_registry_url"] == "us-central1-docker.pkg.dev/proj/shared-apps"
+    assert outputs["gcp_app_url"] == "https://investment-calculator-gcp.apps.example.com/"
+    assert outputs["gcp_global_static_ip_name"] == "shared-platform-ingress-ip"
+    assert outputs["gcp_managed_certificate_name"] == "investment-calculator-cert"
     assert outputs["ttl_hours"] == "8"
     assert sum(1 for args, _ in calls if "apply" in args) == 2
 
