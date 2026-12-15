@@ -13,6 +13,7 @@ const valid: RequestDraft = {
 test('valid request has no field errors', () => {
   assert.deepEqual(validateRequest(valid), {})
   assert.deepEqual(validateRequest({ ...valid, cloud: 'gcp', infrastructure: { region: 'us-central1', module: 'sandbox-api' } }), {})
+  assert.deepEqual(validateRequest({ ...valid, cloud: 'both', infrastructure: { region: 'us-east-1', secondary_region: 'us-central1', module: 'managed-app' } }), {})
 })
 
 test('missing target and cost center show field errors', () => {

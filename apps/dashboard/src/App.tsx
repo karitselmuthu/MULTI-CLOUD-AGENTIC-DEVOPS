@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { validateRequest, type FieldErrors, type RequestDraft } from './requestValidation'
 
 type Workflow = {
-  id: string; status: string; cloud: 'aws' | 'gcp' // | 'azure' (commented out for future Azure support)
+  id: string; status: string; cloud: 'aws' | 'gcp' | 'both' // | 'azure' (commented out for future Azure support)
   environment: string
   created_at: string; request_digest: string; plan_digest: string | null
 }
@@ -15,11 +15,12 @@ type Detail = {
     branch: string; pull_request: string; image_ref: string; ci_passed: boolean
     security_passed: boolean; supply_chain_passed: boolean
     deployment_status: string; deployment_revision: string
+    outputs?: Record<string, string>
   } | null
 }
 
 const initialRequest: RequestDraft = {
-  cloud: '', environment: '', requester: '', cost_center: '', description: '',
+  cloud: '', environment: '', requester: '', cost_center: '', description: '', ttl_hours: null,
   application: { name: '', repository: '' },
   infrastructure: { region: '', module: '' },
   approval: { required: true, change_record: null },
@@ -190,7 +191,17 @@ export default function App() {
     finally { setBusy(false) }
   }
 
-  const completed = rows.filter(row => row.status === 'completed').length
+  async function triggerTeardown() {
+    if (!selected) return
+    setBusy(true); setError('')
+    try {
+      await api(`/dashboard/workflows/${selected}/teardown`, token, { method: 'POST' })
+      await refresh()
+    } catch (e) { showError(e) }
+    finally { setBusy(false) }
+  }
+
+  const completed = rows.filter(row => row.status === 'completed' || row.status === 'destroyed').length
   const awaiting = rows.filter(row => row.status === 'awaiting_approval').length
 
   if (!connected) return <main className="connect-shell">
@@ -226,10 +237,12 @@ export default function App() {
           <label>Cost center<input required value={request.cost_center} aria-invalid={!!fieldErrors.cost_center} onChange={e => setRequest({ ...request, cost_center: e.target.value })} />{fieldErrors.cost_center && <small className="field-error" role="alert">{fieldErrors.cost_center}</small>}</label>
           <label>Application name<input required value={request.application.name} aria-invalid={!!fieldErrors.application} onChange={e => setRequest({ ...request, application: { ...request.application, name: e.target.value } })} />{fieldErrors.application && <small className="field-error" role="alert">{fieldErrors.application}</small>}</label>
           <label>Repository URL<input type="url" required value={request.application.repository} aria-invalid={!!fieldErrors.repository} onChange={e => setRequest({ ...request, application: { ...request.application, repository: e.target.value } })} />{fieldErrors.repository && <small className="field-error" role="alert">{fieldErrors.repository}</small>}</label>
-          <label>Cloud<select required value={request.cloud} aria-invalid={!!fieldErrors.cloud} onChange={e => setRequest({ ...request, cloud: e.target.value as RequestDraft['cloud'], infrastructure: { region: e.target.value === 'gcp' ? 'us-central1' : 'us-east-1', module: 'sandbox-api' } })}><option value="">Choose cloud</option><option value="aws">AWS</option><option value="gcp">GCP</option>{/* <option value="azure">Azure</option> — commented out for future Azure support */}</select>{fieldErrors.cloud && <small className="field-error" role="alert">{fieldErrors.cloud}</small>}</label>
+          <label>Cloud<select required value={request.cloud} aria-invalid={!!fieldErrors.cloud} onChange={e => { const cloud = e.target.value as RequestDraft['cloud']; setRequest({ ...request, cloud, infrastructure: { region: cloud === 'gcp' ? 'us-central1' : 'us-east-1', secondary_region: cloud === 'both' ? 'us-central1' : null, module: 'managed-app' } }) }}><option value="">Choose cloud</option><option value="aws">AWS</option><option value="gcp">GCP</option><option value="both">AWS + GCP (Both)</option>{/* <option value="azure">Azure</option> — commented out for future Azure support */}</select>{fieldErrors.cloud && <small className="field-error" role="alert">{fieldErrors.cloud}</small>}</label>
           <label>Environment<select required value={request.environment} aria-invalid={!!fieldErrors.environment} onChange={e => setRequest({ ...request, environment: e.target.value })}><option value="">Choose environment</option>{['sandbox', 'dev', 'staging', 'prod'].map(x => <option key={x}>{x}</option>)}</select>{fieldErrors.environment && <small className="field-error" role="alert">{fieldErrors.environment}</small>}</label>
-          <label>Region<input required value={request.infrastructure.region} aria-invalid={!!fieldErrors.region} onChange={e => setRequest({ ...request, infrastructure: { ...request.infrastructure, region: e.target.value } })} />{fieldErrors.region && <small className="field-error" role="alert">{fieldErrors.region}</small>}</label>
-          <label>Approved module<input required value={request.infrastructure.module} aria-invalid={!!fieldErrors.module} onChange={e => setRequest({ ...request, infrastructure: { ...request.infrastructure, module: e.target.value } })} />{fieldErrors.module && <small className="field-error" role="alert">{fieldErrors.module}</small>}</label>
+          <label>{request.cloud === 'both' ? 'AWS region' : 'Region'}<input required value={request.infrastructure.region} aria-invalid={!!fieldErrors.region} onChange={e => setRequest({ ...request, infrastructure: { ...request.infrastructure, region: e.target.value } })} />{fieldErrors.region && <small className="field-error" role="alert">{fieldErrors.region}</small>}</label>
+          {request.cloud === 'both' && <label>GCP region<input value={request.infrastructure.secondary_region || 'us-central1'} aria-invalid={!!fieldErrors.secondary_region} onChange={e => setRequest({ ...request, infrastructure: { ...request.infrastructure, secondary_region: e.target.value || 'us-central1' } })} />{fieldErrors.secondary_region && <small className="field-error" role="alert">{fieldErrors.secondary_region}</small>}</label>}
+          <label>Approved module<input required list="approved-modules" value={request.infrastructure.module} aria-invalid={!!fieldErrors.module} onChange={e => setRequest({ ...request, infrastructure: { ...request.infrastructure, module: e.target.value } })} /><datalist id="approved-modules"><option value="ephemeral-app" /><option value="managed-app" /><option value="sandbox-api" /></datalist>{fieldErrors.module && <small className="field-error" role="alert">{fieldErrors.module}</small>}</label>
+          <label>EOD teardown TTL<select value={request.ttl_hours ?? ''} onChange={e => setRequest({ ...request, ttl_hours: e.target.value ? Number(e.target.value) : null })}><option value="">Keep running (no auto-delete)</option><option value="4">4 hours</option><option value="8">8 hours (EOD)</option><option value="12">12 hours</option><option value="24">24 hours</option></select></label>
           <label className="wide-field">Request details (optional)<textarea value={request.description} aria-invalid={!!fieldErrors.description} onChange={e => setRequest({ ...request, description: e.target.value })} maxLength={2001} rows={4} placeholder="Describe the application and requested infrastructure in plain text." />{fieldErrors.description && <small className="field-error" role="alert">{fieldErrors.description}</small>}<small>{request.description.length}/2,000 characters</small></label>
           <label>Change record (optional)<input value={request.approval.change_record || ''} aria-invalid={!!fieldErrors.change_record} onChange={e => setRequest({ ...request, approval: { required: true, change_record: e.target.value || null } })} />{fieldErrors.change_record && <small className="field-error" role="alert">{fieldErrors.change_record}</small>}</label>
         </div>
@@ -257,9 +270,13 @@ export default function App() {
                   <div><input id="approval" type="text" value={approval} onChange={e => setApproval(e.target.value)} placeholder="Generate a local token or paste one" autoComplete="off" spellCheck={false} /><button type="button" disabled={!approval || busy} onClick={() => void approve()}>Submit approval</button></div>
                   <small>Review the plan digest above before submitting. A generated token expires after 10 minutes.</small>
                 </div>}
+                {detail.workflow.status === 'running_ephemeral' && <div className="approval-box">
+                  <p className="approval-context">Ephemeral environment active · Scheduled for automatic EOD teardown.</p>
+                  <button type="button" disabled={busy} onClick={() => void triggerTeardown()}>Tear down now (EOD)</button>
+                </div>}
               </section>
               <section className="panel"><div className="panel-heading"><div><p className="eyebrow">04 / Trace</p><h2>Agent activity</h2></div></div><div className="timeline">{detail.events.map((event, i) => <div key={i}><span className="timeline-dot" /><div><strong>{event.type.replaceAll('.', ' · ')}</strong><small>{formatDate(event.at)}</small></div></div>)}<div><span className="timeline-dot muted-dot" /><div><strong>Current phase: {statusLabel(detail.workflow.status)}</strong><small>Checks for updates every 2 seconds</small></div></div></div></section>
-              <section className="panel"><div className="panel-heading"><div><p className="eyebrow">05 / Operations</p><h2>Deployment & resources</h2></div></div>{detail.report ? <><div className="details"><div><span>Deployment</span><strong>{detail.report.deployment_status}</strong></div><div><span>Revision</span><code>{short(detail.report.deployment_revision)}</code></div><div><span>Image</span><code title={detail.report.image_ref}>{short(detail.report.image_ref)}</code></div><div><span>CI / security / supply chain</span><strong>{[detail.report.ci_passed, detail.report.security_passed, detail.report.supply_chain_passed].every(Boolean) ? 'Passed' : 'Needs attention'}</strong></div></div><p className="note">Simulated resource: {detail.request.infrastructure.module} in {detail.request.infrastructure.region}. Live cloud inventory is not connected.</p><a className="report-link" href={detail.report.pull_request} target="_blank" rel="noreferrer">View pull request ↗</a></> : <p className="empty">Deployment evidence and resource inventory appear after the mock workflow completes.</p>}</section>
+              <section className="panel"><div className="panel-heading"><div><p className="eyebrow">05 / Operations</p><h2>Deployment & resources</h2></div></div>{detail.report ? <><div className="details"><div><span>Status</span><strong>{detail.report.deployment_status}</strong></div><div><span>Revision</span><code>{short(detail.report.deployment_revision)}</code></div><div><span>Registry / Image</span><code title={detail.report.image_ref}>{short(detail.report.image_ref)}</code></div><div><span>CI / security / supply chain</span><strong>{[detail.report.ci_passed, detail.report.security_passed, detail.report.supply_chain_passed].every(Boolean) ? 'Passed' : 'Needs attention'}</strong></div></div>{detail.report.outputs && Object.keys(detail.report.outputs).length > 0 && <div className="sources"><h3>Provisioned infrastructure outputs</h3>{Object.entries(detail.report.outputs).map(([key, val]) => <p key={key}><code>{key}</code>: <code>{val}</code></p>)}</div>}<p className="note">Resource target: {detail.request.infrastructure.module} in {detail.request.infrastructure.region}{detail.request.infrastructure.secondary_region ? ` & ${detail.request.infrastructure.secondary_region}` : ''}.</p><a className="report-link" href={detail.report.pull_request} target="_blank" rel="noreferrer">View repository ↗</a></> : <p className="empty">Deployment evidence and infrastructure outputs appear after the workflow completes.</p>}</section>
             </> : <section className="panel empty-detail"><h2>Select a request</h2><p>Choose a request to review its plan and operational results.</p></section>}
           </div>
         </div>

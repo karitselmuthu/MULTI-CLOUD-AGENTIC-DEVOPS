@@ -2,16 +2,17 @@
 // Sources: https://react.dev/reference/react-dom/components/input
 //          https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Constraint_validation
 export type RequestDraft = {
-  cloud: '' | 'aws' | 'gcp' // | 'azure' (commented out for future Azure support)
+  cloud: '' | 'aws' | 'gcp' | 'both' // | 'azure' (commented out for future Azure support)
   environment: string; requester: string
   cost_center: string; description: string
+  ttl_hours?: number | null
   application: { name: string; repository: string }
-  infrastructure: { region: string; module: string }
+  infrastructure: { region: string; module: string; secondary_region?: string | null }
   approval: { required: true; change_record: string | null }
 }
 
 export type FieldErrors = Partial<Record<
-  'requester' | 'cost_center' | 'description' | 'application' | 'repository' | 'cloud' | 'environment' | 'region' | 'module' | 'change_record', string
+  'requester' | 'cost_center' | 'description' | 'application' | 'repository' | 'cloud' | 'environment' | 'region' | 'secondary_region' | 'module' | 'change_record', string
 >>
 
 export function validateRequest(request: RequestDraft): FieldErrors {
@@ -29,6 +30,7 @@ export function validateRequest(request: RequestDraft): FieldErrors {
   else if (request.application.repository.length > 256 || !/^https:\/\//.test(request.application.repository)) errors.repository = 'Enter an HTTPS repository URL.'
   if (!request.infrastructure.region.trim()) errors.region = 'Region is required.'
   else if (request.infrastructure.region.length < 2 || request.infrastructure.region.length > 64) errors.region = 'Use 2–64 characters.'
+  if (request.cloud === 'both' && request.infrastructure.secondary_region && (request.infrastructure.secondary_region.length < 2 || request.infrastructure.secondary_region.length > 64)) errors.secondary_region = 'Use 2–64 characters.'
   if (!request.infrastructure.module.trim()) errors.module = 'Approved module is required.'
   else if (request.infrastructure.module.length > 128) errors.module = 'Use 128 characters or fewer.'
   if ((request.approval.change_record?.length || 0) > 128) errors.change_record = 'Use 128 characters or fewer.'
