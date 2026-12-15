@@ -11,7 +11,12 @@ from temporalio import activity
 from temporalio.client import WorkflowFailureError
 
 from orchestration.state.contracts import WorkflowInput
-from orchestration.temporal.activities.mock import execute_mock_plan, prepare_mock_plan, verify_mock_approval
+from orchestration.temporal.activities.mock import (
+    execute_mock_plan,
+    prepare_mock_plan,
+    teardown_ephemeral_plan,
+    verify_mock_approval,
+)
 from orchestration.temporal.activities.delivery import deliver_mock_plan
 from orchestration.temporal.workflows.request import RequestWorkflow
 from apps.api.contracts import RequestCreate
@@ -133,3 +138,35 @@ async def test_activity_retry_and_cancellation():
             await handle.cancel()
             with pytest.raises(WorkflowFailureError):
                 await handle.result()
+
+
+@pytest.mark.asyncio
+async def test_ephemeral_eod_teardown_via_signal_and_ttl():
+    for use_signal in (True, False):
+        workflow_id = str(uuid4())
+        payload = json.dumps({
+            "cloud": "both", "environment": "sandbox", "requester": "engineer@example.com",
+            "ttl_hours": 8,
+            "application": {"name": "investment-calculator", "repository": "https://github.com/example/investment-calculator"},
+            "infrastructure": {"region": "us-east-1", "secondary_region": "us-central1", "module": "ephemeral-app"},
+            "approval": {"required": True},
+        })
+        value = WorkflowInput(workflow_id=workflow_id, request_json=payload)
+        queue = str(uuid4())
+        async with await WorkflowEnvironment.start_time_skipping() as env:
+            async with Worker(
+                env.client, task_queue=queue, workflows=[RequestWorkflow],
+                activities=[
+                    prepare_mock_plan, verify_mock_approval, execute_mock_plan,
+                    deliver_mock_plan, teardown_ephemeral_plan,
+                ],
+            ):
+                handle = await env.client.start_workflow(RequestWorkflow.run, value, id=workflow_id, task_queue=queue)
+                await wait_for_status(handle, "awaiting_approval")
+                plan = await handle.query(RequestWorkflow.get_plan)
+                await handle.signal(RequestWorkflow.approve, approval_token(plan, payload))
+                await wait_for_status(handle, "running_ephemeral")
+                if use_signal:
+                    await handle.signal(RequestWorkflow.teardown)
+                assert await handle.result() == f"destroyed:{workflow_id}"
+                assert await handle.query(RequestWorkflow.get_status) == "destroyed"

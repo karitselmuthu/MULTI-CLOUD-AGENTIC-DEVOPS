@@ -1,4 +1,4 @@
-"""Durable mock orchestration with digest-bound approval.
+"""Durable orchestration with digest-bound approval and optional EOD ephemeral teardown.
 
 Sources: https://docs.temporal.io/develop/python/workflows/basics
          https://docs.temporal.io/develop/python/workflows/message-passing
@@ -6,6 +6,7 @@ Sources: https://docs.temporal.io/develop/python/workflows/basics
 """
 
 from datetime import timedelta
+import json
 
 from temporalio import workflow
 from temporalio.common import RetryPolicy
@@ -14,7 +15,12 @@ with workflow.unsafe.imports_passed_through():
     from orchestration.state.contracts import ApprovalCheck, MockPlan, WorkflowInput
     from orchestration.state.delivery import DeliveryReport
     from orchestration.temporal.activities.delivery import deliver_mock_plan
-    from orchestration.temporal.activities.mock import execute_mock_plan, prepare_mock_plan, verify_mock_approval
+    from orchestration.temporal.activities.mock import (
+        execute_mock_plan,
+        prepare_mock_plan,
+        teardown_ephemeral_plan,
+        verify_mock_approval,
+    )
 
 
 @workflow.defn
@@ -24,6 +30,7 @@ class RequestWorkflow:
         self.plan: MockPlan | None = None
         self.report: DeliveryReport | None = None
         self.approval_tokens: list[str] = []
+        self.teardown_requested = False
 
     @workflow.run
     async def run(self, value: WorkflowInput) -> str:
@@ -73,12 +80,38 @@ class RequestWorkflow:
             schedule_to_close_timeout=timedelta(minutes=2),
             retry_policy=RetryPolicy(maximum_attempts=3),
         )
+
+        ttl_hours = json.loads(value.request_json).get("ttl_hours")
+        if ttl_hours is not None:
+            self.status = "running_ephemeral"
+            try:
+                await workflow.wait_condition(
+                    lambda: self.teardown_requested,
+                    timeout=timedelta(hours=int(ttl_hours)),
+                )
+            except TimeoutError:
+                pass
+            self.status = "tearing_down"
+            teardown_result = await workflow.execute_activity(
+                teardown_ephemeral_plan,
+                approval,
+                start_to_close_timeout=timedelta(seconds=60),
+                schedule_to_close_timeout=timedelta(minutes=5),
+                retry_policy=RetryPolicy(maximum_attempts=3),
+            )
+            self.status = "destroyed"
+            return teardown_result
+
         self.status = "completed"
         return result
 
     @workflow.signal
     def approve(self, signed_approval: str) -> None:
         self.approval_tokens.append(signed_approval)
+
+    @workflow.signal
+    def teardown(self) -> None:
+        self.teardown_requested = True
 
     @workflow.query
     def get_status(self) -> str:

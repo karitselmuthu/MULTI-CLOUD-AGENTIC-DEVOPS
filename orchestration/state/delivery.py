@@ -1,6 +1,6 @@
-"""Serializable evidence for the local delivery simulation."""
+"""Serializable evidence for delivery and provisioned cloud infrastructure outputs."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -16,4 +16,4 @@ class DeliveryReport:
     supply_chain_passed: bool
     deployment_status: str
     deployment_revision: str
-
+    outputs: dict[str, str] = field(default_factory=dict)

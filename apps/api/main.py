@@ -171,8 +171,12 @@ def create_app(session_factory=None, temporal_client=None) -> FastAPI:
         idempotency_key: str = Header(min_length=1, max_length=128),
     ) -> WorkflowResponse:
         # Preserve the canonical bytes of pre-portal requests when new fields are absent.
-        optional_exclusions = {name for name in ("cost_center", "description") if getattr(request, name) is None}
-        payload = request.model_dump_json(exclude=optional_exclusions)
+        optional_exclusions: dict = {
+            name: True for name in ("cost_center", "description", "ttl_hours") if getattr(request, name) is None
+        }
+        if request.infrastructure.secondary_region is None:
+            optional_exclusions["infrastructure"] = {"secondary_region"}
+        payload = request.model_dump_json(exclude=optional_exclusions or None)
         digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
         with sessions() as session:
             existing = session.scalar(select(WorkflowRecord).where(WorkflowRecord.idempotency_key == idempotency_key))
@@ -270,6 +274,36 @@ def create_app(session_factory=None, temporal_client=None) -> FastAPI:
         if report is None:
             raise HTTPException(status_code=409, detail="delivery has not completed")
         return report
+
+    @app.post("/workflows/{workflow_id}/teardown", status_code=202)
+    async def teardown_workflow(workflow_id: UUID) -> dict[str, str]:
+        with sessions() as session:
+            row = session.get(WorkflowRecord, str(workflow_id))
+            if row is None:
+                raise HTTPException(status_code=404, detail="workflow not found")
+            if row.status != "queued":
+                raise HTTPException(status_code=409, detail="workflow has not started")
+        client = await get_temporal()
+        handle = client.get_workflow_handle(str(workflow_id))
+        try:
+            status = await handle.query(RequestWorkflow.get_status)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="workflow state unavailable") from exc
+        if status != "running_ephemeral":
+            raise HTTPException(status_code=409, detail="workflow is not running in ephemeral mode")
+        await handle.signal(RequestWorkflow.teardown)
+        with sessions() as session, session.begin():
+            session.add(AuditEvent(workflow_id=str(workflow_id), event_type="teardown.signaled", created_at=utc_now()))
+        return {"status": "teardown_signaled"}
+
+    @app.post("/dashboard/workflows/{workflow_id}/teardown", status_code=202)
+    async def dashboard_teardown(workflow_id: UUID, authorization: str | None = Header(default=None)) -> dict[str, str]:
+        requester = dashboard_requester(authorization)
+        with sessions() as session:
+            row = session.get(WorkflowRecord, str(workflow_id))
+            if row is None or RequestCreate.model_validate_json(row.request_json).requester != requester:
+                raise HTTPException(status_code=404, detail="workflow not found")
+        return await teardown_workflow(workflow_id)
 
     dashboard_dist = Path(__file__).parents[1] / "dashboard" / "dist"
     if dashboard_dist.is_dir():

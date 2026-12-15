@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class Cloud(StrEnum):
     AWS = "aws"
     GCP = "gcp"
+    BOTH = "both"
     # AZURE = "azure"  # Commented out for future Azure support
 
 
@@ -37,6 +38,7 @@ class Infrastructure(BaseModel):
 
     region: str = Field(min_length=2, max_length=64)
     module: str = Field(min_length=1, max_length=128)
+    secondary_region: str | None = Field(default=None, min_length=2, max_length=64)
 
 
 class ApprovalIntent(BaseModel):
@@ -54,6 +56,7 @@ class RequestCreate(BaseModel):
     requester: str = Field(min_length=3, max_length=128)
     cost_center: str | None = Field(default=None, min_length=2, max_length=64)
     description: str | None = Field(default=None, max_length=2000)
+    ttl_hours: int | None = Field(default=None, ge=1, le=24)
     application: Application
     infrastructure: Infrastructure
     approval: ApprovalIntent
@@ -75,7 +78,11 @@ class RequestCreate(BaseModel):
 
 class WorkflowResponse(BaseModel):
     id: UUID
-    status: Literal["received", "queued", "planning", "awaiting_approval", "executing", "delivering", "completed", "approval_expired"]
+    status: Literal[
+        "received", "queued", "planning", "awaiting_approval",
+        "executing", "delivering", "completed", "approval_expired",
+        "running_ephemeral", "tearing_down", "destroyed",
+    ]
     cloud: Cloud
     environment: Environment
     created_at: datetime
