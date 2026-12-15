@@ -35,6 +35,28 @@ variable "master_ipv4_cidr_block" {
   default = "172.16.1.0/28"
 }
 
+variable "ingress_mode" {
+  description = "Shared GKE Ingress mode: internal (gce-internal) or external (public gce with global static IP)."
+  type        = string
+  default     = "internal"
+  validation {
+    condition     = contains(["internal", "external"], var.ingress_mode)
+    error_message = "ingress_mode must be internal or external."
+  }
+}
+
+variable "base_domain" {
+  description = "Base wildcard domain for dedicated app subdomains (e.g. apps.example.com)."
+  type        = string
+  default     = ""
+}
+
+variable "cloud_dns_zone_name" {
+  description = "Optional Cloud DNS managed zone name to create *.base_domain A record pointing to the global static IP."
+  type        = string
+  default     = ""
+}
+
 variable "labels" {
   description = "Required governance labels (owner, cost_center, environment)."
   type        = map(string)

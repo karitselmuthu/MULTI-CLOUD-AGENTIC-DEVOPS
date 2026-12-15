@@ -27,5 +27,21 @@ output "storage_class" {
 }
 
 output "ingress_class" {
-  value = "gce-internal"
+  value = var.ingress_mode == "external" ? "gce" : "gce-internal"
+}
+
+output "ingress_mode" {
+  value = var.ingress_mode
+}
+
+output "base_domain" {
+  value = var.base_domain
+}
+
+output "global_static_ip_name" {
+  value = length(google_compute_global_address.ingress) > 0 ? google_compute_global_address.ingress[0].name : ""
+}
+
+output "global_static_ip_address" {
+  value = length(google_compute_global_address.ingress) > 0 ? google_compute_global_address.ingress[0].address : ""
 }

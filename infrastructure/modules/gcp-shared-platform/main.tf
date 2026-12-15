@@ -76,3 +76,33 @@ resource "google_container_cluster" "shared" {
 
   resource_labels = var.labels
 }
+
+resource "google_compute_global_address" "ingress" {
+  count = var.ingress_mode == "external" ? 1 : 0
+  name  = "${var.name}-ingress-ip"
+}
+
+resource "google_compute_router" "platform" {
+  count   = var.ingress_mode == "external" ? 1 : 0
+  name    = "${var.name}-router"
+  region  = var.region
+  network = google_compute_network.platform.id
+}
+
+resource "google_compute_router_nat" "platform" {
+  count                              = var.ingress_mode == "external" ? 1 : 0
+  name                               = "${var.name}-nat"
+  router                             = google_compute_router.platform[0].name
+  region                             = var.region
+  nat_ip_allocate_option             = "AUTO_ONLY"
+  source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
+}
+
+resource "google_dns_record_set" "wildcard" {
+  count        = var.ingress_mode == "external" && var.base_domain != "" && var.cloud_dns_zone_name != "" ? 1 : 0
+  name         = "*.${trimsuffix(var.base_domain, ".")}."
+  managed_zone = var.cloud_dns_zone_name
+  type         = "A"
+  ttl          = 300
+  rrdatas      = [google_compute_global_address.ingress[0].address]
+}

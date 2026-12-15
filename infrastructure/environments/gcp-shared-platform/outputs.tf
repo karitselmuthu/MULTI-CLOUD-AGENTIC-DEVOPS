@@ -17,3 +17,19 @@ output "storage_class" {
 output "ingress_class" {
   value = module.shared_platform.ingress_class
 }
+
+output "ingress_mode" {
+  value = module.shared_platform.ingress_mode
+}
+
+output "base_domain" {
+  value = module.shared_platform.base_domain
+}
+
+output "global_static_ip_name" {
+  value = module.shared_platform.global_static_ip_name
+}
+
+output "global_static_ip_address" {
+  value = module.shared_platform.global_static_ip_address
+}

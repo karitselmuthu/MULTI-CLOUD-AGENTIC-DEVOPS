@@ -21,3 +21,15 @@ output "ingress_class" {
 output "alb_group_name" {
   value = module.shared_platform.alb_group_name
 }
+
+output "alb_scheme" {
+  value = module.shared_platform.alb_scheme
+}
+
+output "base_domain" {
+  value = module.shared_platform.base_domain
+}
+
+output "acm_certificate_arn" {
+  value = module.shared_platform.acm_certificate_arn
+}

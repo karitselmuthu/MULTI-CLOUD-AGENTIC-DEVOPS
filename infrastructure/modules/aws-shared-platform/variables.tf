@@ -21,6 +21,12 @@ variable "private_subnets" {
   }
 }
 
+variable "public_subnets" {
+  description = "Optional map of Availability Zone to public subnet CIDR for internet-facing shared ALBs."
+  type        = map(string)
+  default     = {}
+}
+
 variable "kubernetes_version" {
   type    = string
   default = "1.32"
@@ -39,6 +45,34 @@ variable "node_max_size" {
 variable "shared_alb_group_name" {
   type    = string
   default = "shared-platform-alb"
+}
+
+variable "alb_scheme" {
+  description = "Shared ALB scheme: internal (private VPC/VPN) or internet-facing (public HTTPS)."
+  type        = string
+  default     = "internal"
+  validation {
+    condition     = contains(["internal", "internet-facing"], var.alb_scheme)
+    error_message = "alb_scheme must be internal or internet-facing."
+  }
+}
+
+variable "base_domain" {
+  description = "Base wildcard domain for dedicated app subdomains (e.g. apps.example.com)."
+  type        = string
+  default     = ""
+}
+
+variable "acm_certificate_arn" {
+  description = "Existing wildcard ACM certificate ARN for *.base_domain (optional)."
+  type        = string
+  default     = ""
+}
+
+variable "route53_zone_id" {
+  description = "Optional Route 53 hosted zone ID to automatically issue and DNS-validate a wildcard ACM cert."
+  type        = string
+  default     = ""
 }
 
 variable "tags" {

@@ -6,6 +6,8 @@ default allow := false
 
 approved_types := {
     "aws_vpc", "aws_subnet", "aws_ecr_repository",
+    "aws_internet_gateway", "aws_route_table", "aws_route_table_association",
+    "aws_acm_certificate", "aws_acm_certificate_validation", "aws_route53_record",
     "aws_kms_key", "aws_cloudwatch_log_group", "aws_iam_role",
     "aws_iam_role_policy", "aws_iam_role_policy_attachment", "aws_flow_log",
     "aws_security_group", "aws_vpc_security_group_ingress_rule", "aws_vpc_security_group_egress_rule",
@@ -14,6 +16,7 @@ approved_types := {
     "aws_db_subnet_group", "aws_db_parameter_group", "aws_db_instance",
     "google_compute_network", "google_compute_subnetwork",
     "google_compute_global_address", "google_service_networking_connection",
+    "google_compute_router", "google_compute_router_nat", "google_dns_record_set",
     "google_artifact_registry_repository",
     "google_container_cluster", "google_sql_database_instance", "google_sql_database",
     "google_service_account", "google_project_iam_member", "google_artifact_registry_repository_iam_member",
@@ -25,6 +28,9 @@ approved_types := {
 non_taggable_aws_types := {
     "aws_iam_role_policy",
     "aws_iam_role_policy_attachment",
+    "aws_route_table_association",
+    "aws_acm_certificate_validation",
+    "aws_route53_record",
 }
 
 deny contains "environment must be sandbox" if {

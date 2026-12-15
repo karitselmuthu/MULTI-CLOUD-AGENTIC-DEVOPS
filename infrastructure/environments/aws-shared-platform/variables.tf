@@ -18,6 +18,31 @@ variable "private_subnets" {
   type = map(string)
 }
 
+variable "public_subnets" {
+  type    = map(string)
+  default = {}
+}
+
+variable "alb_scheme" {
+  type    = string
+  default = "internal"
+}
+
+variable "base_domain" {
+  type    = string
+  default = ""
+}
+
+variable "acm_certificate_arn" {
+  type    = string
+  default = ""
+}
+
+variable "route53_zone_id" {
+  type    = string
+  default = ""
+}
+
 variable "owner" {
   type = string
 }

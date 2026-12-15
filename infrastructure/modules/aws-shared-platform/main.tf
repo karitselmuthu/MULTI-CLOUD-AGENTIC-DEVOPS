@@ -112,6 +112,73 @@ resource "aws_subnet" "private" {
   })
 }
 
+resource "aws_internet_gateway" "platform" {
+  count  = length(var.public_subnets) > 0 ? 1 : 0
+  vpc_id = aws_vpc.platform.id
+  tags   = merge(var.tags, { Name = "${var.name}-igw" })
+}
+
+resource "aws_subnet" "public" {
+  for_each                = var.public_subnets
+  vpc_id                  = aws_vpc.platform.id
+  cidr_block              = each.value
+  availability_zone       = each.key
+  map_public_ip_on_launch = false
+  tags = merge(var.tags, {
+    Name                                    = "${var.name}-public-${each.key}"
+    "kubernetes.io/cluster/${var.name}-eks" = "shared"
+    "kubernetes.io/role/elb"                = "1"
+  })
+}
+
+resource "aws_route_table" "public" {
+  count  = length(var.public_subnets) > 0 ? 1 : 0
+  vpc_id = aws_vpc.platform.id
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.platform[0].id
+  }
+  tags = merge(var.tags, { Name = "${var.name}-public-rt" })
+}
+
+resource "aws_route_table_association" "public" {
+  for_each       = aws_subnet.public
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.public[0].id
+}
+
+resource "aws_acm_certificate" "wildcard" {
+  count             = var.base_domain != "" && var.acm_certificate_arn == "" && var.route53_zone_id != "" ? 1 : 0
+  domain_name       = "*.${var.base_domain}"
+  validation_method = "DNS"
+  tags              = var.tags
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_route53_record" "cert_validation" {
+  for_each = length(aws_acm_certificate.wildcard) > 0 ? {
+    for dvo in aws_acm_certificate.wildcard[0].domain_validation_options : dvo.domain_name => {
+      name   = dvo.resource_record_name
+      record = dvo.resource_record_value
+      type   = dvo.resource_record_type
+    }
+  } : {}
+  allow_overwrite = true
+  name            = each.value.name
+  records         = [each.value.record]
+  ttl             = 60
+  type            = each.value.type
+  zone_id         = var.route53_zone_id
+}
+
+resource "aws_acm_certificate_validation" "wildcard" {
+  count                   = length(aws_acm_certificate.wildcard) > 0 ? 1 : 0
+  certificate_arn         = aws_acm_certificate.wildcard[0].arn
+  validation_record_fqdns = [for record in aws_route53_record.cert_validation : record.fqdn]
+}
+
 # Persistent container registry retained across EOD app teardowns.
 resource "aws_ecr_repository" "shared" {
   name                 = "${var.name}-apps"
