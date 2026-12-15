@@ -146,18 +146,43 @@ resource "aws_vpc_security_group_ingress_rule" "api_from_alb" {
   ip_protocol                  = "tcp"
 }
 
-resource "aws_vpc_security_group_egress_rule" "task_egress" {
+resource "aws_vpc_security_group_egress_rule" "task_https_egress" {
+  for_each          = toset(var.allowed_egress_cidrs)
+  description       = "Allow ECS tasks to reach approved HTTPS endpoints (AWS APIs/ECR/Secrets Manager)."
   security_group_id = aws_security_group.tasks.id
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "-1"
+  cidr_ipv4         = each.value
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_egress_rule" "task_temporal_egress" {
+  for_each          = toset(var.allowed_egress_cidrs)
+  description       = "Allow ECS tasks to reach Temporal Cloud."
+  security_group_id = aws_security_group.tasks.id
+  cidr_ipv4         = each.value
+  from_port         = 7233
+  to_port           = 7233
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_egress_rule" "task_postgres_egress" {
+  for_each          = toset(var.database_egress_cidrs)
+  description       = "Allow ECS tasks to reach private PostgreSQL."
+  security_group_id = aws_security_group.tasks.id
+  cidr_ipv4         = each.value
+  from_port         = 5432
+  to_port           = 5432
+  ip_protocol       = "tcp"
 }
 
 resource "aws_lb" "api" {
-  name               = var.name
-  internal           = true
-  load_balancer_type = "application"
-  security_groups    = [aws_security_group.alb.id]
-  subnets            = var.alb_subnet_ids
+  name                       = var.name
+  internal                   = true
+  load_balancer_type         = "application"
+  drop_invalid_header_fields = true
+  security_groups            = [aws_security_group.alb.id]
+  subnets                    = var.alb_subnet_ids
   lifecycle {
     precondition {
       condition     = length(distinct([for subnet in data.aws_subnet.alb : subnet.availability_zone])) >= 2

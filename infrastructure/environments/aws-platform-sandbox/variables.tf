@@ -53,6 +53,31 @@ variable "allowed_ingress_cidrs" {
   }
 }
 
+variable "allowed_egress_cidrs" {
+  description = "Approved destination CIDRs for ECS task outbound TCP 443 (AWS endpoints/NAT) and TCP 7233 (Temporal Cloud)."
+  type        = list(string)
+  validation {
+    condition = length(var.allowed_egress_cidrs) > 0 && alltrue([
+      for cidr in var.allowed_egress_cidrs :
+      can(cidrhost(cidr, 0)) && cidr != "0.0.0.0/0"
+    ])
+    error_message = "Provide specific destination CIDRs; unrestricted 0.0.0.0/0 egress is forbidden."
+  }
+}
+
+variable "database_egress_cidrs" {
+  description = "Optional destination CIDRs for ECS task outbound TCP 5432 to private PostgreSQL."
+  type        = list(string)
+  default     = []
+  validation {
+    condition = alltrue([
+      for cidr in var.database_egress_cidrs :
+      can(cidrhost(cidr, 0)) && cidr != "0.0.0.0/0"
+    ])
+    error_message = "Provide specific private database CIDRs; 0.0.0.0/0 is forbidden."
+  }
+}
+
 variable "tls_certificate_arn" {
   description = "ACM certificate in aws_region for the internal API DNS name."
   type        = string
