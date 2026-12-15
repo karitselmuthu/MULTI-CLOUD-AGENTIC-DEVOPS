@@ -30,6 +30,17 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
+          {{- if .Values.database }}
+          env:
+            {{- if .Values.database.endpoint }}
+            - name: DATABASE_ENDPOINT
+              value: {{ .Values.database.endpoint | quote }}
+            {{- end }}
+            {{- if .Values.database.connectionName }}
+            - name: CLOUDSQL_CONNECTION_NAME
+              value: {{ .Values.database.connectionName | quote }}
+            {{- end }}
+          {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
