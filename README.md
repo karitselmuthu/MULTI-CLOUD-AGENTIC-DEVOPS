@@ -17,18 +17,12 @@ Production-oriented Agentic DevOps platform for governed infrastructure and appl
 
 ## Current state
 
-Stage A local foundation: validated requests, persistent workflow records, durable Temporal mock workflows, LangGraph planning, signed approval binding, and an OPA-gated mock tool gateway. Stage B adds locally validated AWS and GCP Terraform sandbox modules <!-- Azure module is commented out for future use -->, a prototype plan policy, and a mock delivery report. Stages C and D add local mock contracts for TACOS, workload identity, provenance, observability, resilience, ITSM, tenant policy, and a Backstage template. No cloud or external system mutation is implemented. [The roadmap status table](docs/roadmap/implementation-status.md) separates local evidence from live acceptance gates.
+Local-first control plane for governed infrastructure across AWS and GCP (`both` supported; Azure commented out for future use). Defaults to local simulation (`EXECUTION_MODE=mock`); `EXECUTION_MODE=live` runs OPA-gated, plan-hash-bound Terraform provisioning (including shared EKS/GKE clusters, persistent registries, and ephemeral EOD-teardown namespaces).
 
-The new [knowledge, model gateway and dashboard slice](docs/architecture/knowledge-gateway-dashboard.md) adds Qdrant-filtered local reference retrieval, provider-neutral routing, separate artifact/cache adapters, optional Langfuse and OpenTelemetry observations, retrieval evaluation, and a [React dashboard](apps/dashboard/README.md). These remain local development integrations; the connected enterprise gates are documented in that architecture note.
-
-The [repository integration review](docs/architecture/repository-integration-review.md) maps the newer domain directories to code and names the Backstage, pgvector and distributed-system gates that remain open.
-The [private AWS platform sandbox](infrastructure/environments/aws-platform-sandbox/README.md) packages the mock API and worker for a guarded ECS Fargate pilot, and the [private GCP platform sandbox](infrastructure/environments/gcp-platform-sandbox/README.md) packages them for a guarded Cloud Run v2 pilot. Both start with zero worker/service tasks until a one-shot database migration succeeds and require pre-existing private networking, PostgreSQL, Temporal Cloud, TLS, and scoped cloud access. Neither makes the platform production ready.
-The [frontend acceptance matrix](docs/roadmap/frontend-acceptance.md) tracks FE-01–FE-13 with local browser evidence and the remaining SSO, Backstage, accessibility and load gates.
-
-The [M1–M6 acceptance contract](docs/roadmap/milestone-acceptance.md) maps each requested criterion to executable evidence and names the live gates that remain open.
-The [test category matrix](docs/governance/test-matrix.md) tracks unit, integration, cloud, negative, recovery, security, supply chain, evaluation, performance, and disaster recovery coverage.
-
-The repository follows the proposed domain layout. Directories without implemented workstreams contain `.gitkeep` placeholders so Git retains the full structure. The [cloud capability matrix](cloud/capability_matrix.yaml) records planned AWS and GCP mappings <!-- Azure mappings are commented out for future use -->; it does not imply active integrations.
+- **Core & Governance:** FastAPI intake, PostgreSQL metadata, Temporal workflows (with EOD TTL teardown), LangGraph planning, signed approvals, and OPA policies ([roadmap status](docs/roadmap/implementation-status.md), [M1–M6 contract](docs/roadmap/milestone-acceptance.md)).
+- **Cloud Sandboxes:** AWS (EKS, RDS, ECS Fargate) and GCP (GKE Autopilot, Cloud SQL, Cloud Run v2) Terraform stacks ([AWS platform](infrastructure/environments/aws-platform-sandbox/README.md), [GCP platform](infrastructure/environments/gcp-platform-sandbox/README.md), [capability matrix](cloud/capability_matrix.yaml)).
+- **AI & Dashboard:** Qdrant retrieval, provider-neutral model routing, OTel/Langfuse adapters, and React UI ([architecture note](docs/architecture/knowledge-gateway-dashboard.md), [dashboard guide](apps/dashboard/README.md), [frontend acceptance](docs/roadmap/frontend-acceptance.md)).
+- **Gates & Testing:** Remaining live enterprise gates and test coverage live in the [integration review](docs/architecture/repository-integration-review.md) and [test matrix](docs/governance/test-matrix.md).
 
 ## Local setup
 
